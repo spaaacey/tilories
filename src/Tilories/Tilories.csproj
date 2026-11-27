@@ -42,6 +42,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Tilories.Core\Tilories.Core.csproj" />
+        <ProjectReference Include="..\Tilories.Logic\Tilories.Logic.csproj" />
     </ItemGroup>
 
 </Project>

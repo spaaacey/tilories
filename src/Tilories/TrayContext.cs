@@ -2,6 +2,7 @@ using System;
 using System.Drawing;
 using System.Windows.Forms;
 using Tilories.Core.Theme;
+using Tilories.Logic;
 using Tilories.Utils;
 
 namespace Tilories
@@ -13,10 +14,17 @@ namespace Tilories
         private readonly ContextMenuStrip _contextMenu = new ContextMenuStrip();
         private readonly NotifyIcon _trayIcon;
         private SettingForm _settingForm;
+        private readonly PlacementStore _store = new PlacementStore();
 
         public TrayContext()
         {
             Log.SetLogPath(Helper.GeApplicationDataPath());
+
+            _store.Load(PlacementStore.ResolvePath(
+                App.StartupPath,
+                Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData)));
+
+            // T4: create WindowWatcher(_store) here.
 
             _trayIcon = BuildTrayIcon();
             SetIconMode();
@@ -69,6 +77,9 @@ namespace Tilories
         private void OnExit(object sender, EventArgs e)
         {
             _settingForm?.Close();
+            // T4: dispose WindowWatcher here (before flushing the store).
+            _store.FlushAsync().GetAwaiter().GetResult();
+            _store.Dispose();
             _trayIcon.Visible = false;
             _trayIcon.Dispose();
             ExitThread();
