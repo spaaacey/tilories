@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="Tilories.Logic.Tests/Tilories.Logic.Tests.csproj" />
+  <Project Path="Tilories.Logic/Tilories.Logic.csproj" />
+</Solution>
