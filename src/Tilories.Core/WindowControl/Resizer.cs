@@ -135,6 +135,7 @@ public static class Resizer
 
     private static Process? GetRealProcess(Process foregroundProcess)
     {
+        _realProcess = null; // don't return a stale result from a previous call
         EnumChildWindows(foregroundProcess.MainWindowHandle, ChildWindowCallback, IntPtr.Zero);
         return _realProcess;
     }
