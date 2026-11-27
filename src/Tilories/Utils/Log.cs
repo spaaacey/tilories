@@ -27,6 +27,18 @@ namespace Tilories.Utils
             }
         }
 
+        public static void Debug(string message)
+        {
+            try
+            {
+                File.AppendAllText(_logFile, $"[{DateTime.Now}]Debug: {message}\n");
+            }
+            catch (Exception)
+            {
+                // ignored
+            }
+        }
+
         public static void SetLogPath(string logPath)
         {
             _logFile = Path.Combine(logPath, LogFileName);
