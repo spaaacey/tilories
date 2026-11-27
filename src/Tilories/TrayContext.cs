@@ -14,6 +14,8 @@ namespace Tilories
         private readonly ContextMenuStrip _contextMenu = new ContextMenuStrip();
         private readonly NotifyIcon _trayIcon;
         private SettingForm _settingForm;
+        private ToolStripMenuItem _pauseItem;
+        private ToolStripMenuItem _startupItem;
         private readonly PlacementStore _store = new PlacementStore();
 
         public TrayContext()
@@ -27,6 +29,7 @@ namespace Tilories
             // T4: create WindowWatcher(_store) here.
 
             _trayIcon = BuildTrayIcon();
+            UpdateTrayText();
             SetIconMode();
         }
 
@@ -59,12 +62,77 @@ namespace Tilories
         {
             _contextMenu.Items.Clear();
 
-            var item = new ToolStripMenuItem("Settings", Resources.SettingIcon.ToBitmap(), OnSetting);
+            _pauseItem = new ToolStripMenuItem("Pause", null, OnPause)
+            {
+                CheckOnClick = true,
+                Checked = _store.Paused,
+            };
+            SetMenuStyle(_pauseItem);
+            _contextMenu.Items.Add(_pauseItem);
+
+            var item = new ToolStripMenuItem("Ignore an app\u2026", null, OnIgnoreApp);
             SetMenuStyle(item);
             _contextMenu.Items.Add(item);
+
+            item = new ToolStripMenuItem("Settings", Resources.SettingIcon.ToBitmap(), OnSetting);
+            SetMenuStyle(item);
+            _contextMenu.Items.Add(item);
+
+            _startupItem = new ToolStripMenuItem("Start with Windows", null, OnStartup)
+            {
+                CheckOnClick = true,
+                Checked = SafeStartupStatus(),
+            };
+            SetMenuStyle(_startupItem);
+            _contextMenu.Items.Add(_startupItem);
+            _contextMenu.Opening += (s, e) => _startupItem.Checked = SafeStartupStatus();
+
             item = new ToolStripMenuItem("Exit", Resources.ExitIcon.ToBitmap(), OnExit);
             SetMenuStyle(item);
             _contextMenu.Items.Add(item);
+        }
+
+        private static bool SafeStartupStatus()
+        {
+            try
+            {
+                return SystemStartup.StartupStatus();
+            }
+            catch (Exception)
+            {
+                return false;
+            }
+        }
+
+        private void OnPause(object sender, EventArgs e)
+        {
+            _store.Paused = _pauseItem.Checked;
+            UpdateTrayText();
+        }
+
+        private void OnStartup(object sender, EventArgs e)
+        {
+            try
+            {
+                if (_startupItem.Checked)
+                {
+                    SystemStartup.AddToStartup();
+                }
+                else
+                {
+                    SystemStartup.RemoveFromStartup();
+                }
+            }
+            catch (Exception ex)
+            {
+                Log.Append(ex.Message);
+                _startupItem.Checked = SafeStartupStatus();
+            }
+        }
+
+        private void UpdateTrayText()
+        {
+            _trayIcon.Text = _store.Paused ? $"{App.Name} (paused)" : App.Name;
         }
 
         private static void SetMenuStyle(ToolStripItem m)
@@ -87,13 +155,23 @@ namespace Tilories
 
         private void OnSetting(object sender, EventArgs e)
         {
+            ShowSettings(false);
+        }
+
+        private void OnIgnoreApp(object sender, EventArgs e)
+        {
+            ShowSettings(true);
+        }
+
+        private void ShowSettings(bool ignoredTab)
+        {
             if (_settingForm == null || _settingForm.IsDisposed)
             {
-                _settingForm = new SettingForm();
+                _settingForm = new SettingForm(_store);
             }
 
             SetIconMode();
-            _settingForm.ShowFront();
+            _settingForm.ShowFront(ignoredTab);
         }
 
         private void SetIconMode()
